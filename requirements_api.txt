@@ -24,7 +24,13 @@ truststore
 geopy
 
 # API 資料驗證
-pydantic
+pydantic>=2.11,<3
+
+# MCP SDK 1.x FastMCP (2.x has a different API)
+mcp[cli]>=1.26,<2
+
+# Windows IANA timezone database for zoneinfo
+tzdata
 
 # 程式測試
 pytest

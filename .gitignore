@@ -1,6 +1,8 @@
 # Python 虛擬環境
 .venv/
 venv/
+.venv-mcp/
+.pytest_cache/
 
 # Python 暫存檔
 __pycache__/

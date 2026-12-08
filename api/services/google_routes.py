@@ -114,11 +114,13 @@ def parse_route(route: dict, origin: str, destination: str, travel_mode: str,
     if dep is not None and arr is not None:
         raise ValueError("departure_time 與 arrival_time 只能擇一")
     buffer = _nonnegative(buffer_minutes, "buffer_minutes")
-    duration = _seconds(route["duration"]) if "duration" in route else None
-    distance = _meters(route.get("distanceMeters", 0))
+    duration = _seconds(route["duration"]) if route.get("duration") is not None else None
+    distance = _meters(route["distanceMeters"]) if route.get("distanceMeters") is not None else None
     warnings: list[str] = []
     if duration is None:
         warnings.append("MISSING_ROUTE_DURATION")
+    if distance is None:
+        warnings.append("MISSING_ROUTE_DISTANCE")
     steps = []
     raw_seconds: list[float | None] = []
     transit_indices: list[int] = []
@@ -126,16 +128,19 @@ def parse_route(route: dict, origin: str, destination: str, travel_mode: str,
     walk_seconds = 0.0
     walk_complete = True
     walk_distance = 0
+    walk_distance_complete = True
+    steps_complete = bool(route.get("legs"))
     modes: set[str] = set()
     for leg in _array(route.get("legs", [])):
+        steps_complete &= bool(_object(leg).get("steps"))
         for raw in _array(_object(leg).get("steps", [])):
             raw = _object(raw)
-            mode = raw.get("travelMode", "UNKNOWN")
+            mode = raw.get("travelMode") or "UNKNOWN"
             if not isinstance(mode, str):
                 raise GoogleRoutesError("API travelMode 格式錯誤")
             modes.add(mode)
-            secs = _seconds(raw["staticDuration"]) if "staticDuration" in raw else None
-            meters = _meters(raw.get("distanceMeters", 0))
+            secs = _seconds(raw["staticDuration"]) if raw.get("staticDuration") is not None else None
+            meters = _meters(raw["distanceMeters"]) if raw.get("distanceMeters") is not None else None
             index = len(steps)
             raw_seconds.append(secs)
             item = {"mode": mode, "duration_seconds": secs,
@@ -143,13 +148,16 @@ def parse_route(route: dict, origin: str, destination: str, travel_mode: str,
                     "distance_m": meters,
                     "instructions": _object(raw.get("navigationInstruction", {})).get("instructions")}
             if mode == "WALK":
-                walk_distance += meters
+                walk_distance_complete &= meters is not None
+                walk_distance += meters if meters is not None else 0
                 walk_complete &= secs is not None
                 walk_seconds += secs or 0
-                if meters > 0 and secs is not None and (secs == 0 or meters / secs > 3):
+                if meters is not None and meters > 0 and secs is not None and (secs == 0 or meters / secs > 3):
                     warnings.append(f"WALK_SPEED_ANOMALY:step={index + 1}")
             if secs is None:
                 warnings.append(f"MISSING_STEP_DURATION:step={index + 1}")
+            if meters is None:
+                warnings.append(f"MISSING_STEP_DISTANCE:step={index + 1}")
             if mode == "TRANSIT":
                 transit_indices.append(index)
                 details = _object(raw.get("transitDetails", {}))
@@ -165,7 +173,7 @@ def parse_route(route: dict, origin: str, destination: str, travel_mode: str,
                     "vehicle": _object(line.get("vehicle", {})).get("type", "UNKNOWN"),
                     "departure_stop": _object(stop.get("departureStop", {})).get("name", "未知站點"),
                     "arrival_stop": _object(stop.get("arrivalStop", {})).get("name", "未知站點"),
-                    "stop_count": details.get("stopCount", 0),
+                    "stop_count": details.get("stopCount"),
                     "headsign": details.get("headsign"),
                     "departure_time": _iso(start, zone), "arrival_time": _iso(end, zone),
                 })
@@ -193,7 +201,7 @@ def parse_route(route: dict, origin: str, destination: str, travel_mode: str,
             start_time = dep if dep is not None else now
             end_time = start_time + timedelta(seconds=duration)
         basis = "route_duration_estimate"
-    if not steps:
+    if not steps_complete:
         warnings.append("MISSING_STEPS")
         start_time = end_time = None
         basis = "unavailable"
@@ -210,16 +218,20 @@ def parse_route(route: dict, origin: str, destination: str, travel_mode: str,
     if recommended is not None and recommended < now:
         warnings.append("RECOMMENDED_DEPARTURE_IN_PAST")
     count = len(transit_indices)
+    modes_complete = steps_complete and modes <= MODES
     return {
         "origin": origin, "destination": destination, "travel_mode": travel_mode,
         "duration_seconds": duration,
         "duration_minutes": round(duration / 60, 1) if duration is not None else None,
-        "distance_km": round(distance / 1000, 2), "steps": steps,
-        "transfer_count": max(0, count - 1), "transit_segment_count": count,
-        "walking_distance_m": walk_distance,
-        "walking_seconds": walk_seconds if walk_complete else None,
-        "walking_minutes": round(walk_seconds / 60, 1) if walk_complete else None,
-        "actual_modes": sorted(modes), "uses_transit": count > 0,
+        "distance_km": round(distance / 1000, 2) if distance is not None else None,
+        "distance_m": distance, "steps": steps,
+        "transfer_count": max(0, count - 1) if modes_complete else None,
+        "transit_segment_count": count if modes_complete else None,
+        "walking_distance_m": walk_distance if modes_complete and walk_distance_complete else None,
+        "walking_seconds": walk_seconds if modes_complete and walk_complete else None,
+        "walking_minutes": round(walk_seconds / 60, 1) if modes_complete and walk_complete else None,
+        "actual_modes": sorted(modes),
+        "uses_transit": True if count else (False if modes_complete else None),
         "requested_departure_time": _iso(dep, zone),
         "requested_arrival_time": _iso(arr, zone),
         "effective_arrival_time": _iso(arr - timedelta(minutes=buffer), zone) if arr is not None else None,

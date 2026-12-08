@@ -1,21 +1,21 @@
 終端呼叫:
-python api/cwa_weather.py
+python api/services/cwa_weather.py
 
 程式碼呼叫
 所有:
-from api.cwa_weather import get_weather
+from api.services.cwa_weather import get_weather
 weather = get_weather("新北市", "淡水區")
 print(weather)
 
 當前時段:
-from api.cwa_weather import get_current_weather
+from api.services.cwa_weather import get_current_weather
 
 weather = get_current_weather("新北市", "淡水區")
 
 print(weather)
 
 指定時間:
-from api.cwa_weather import get_weather_at_time
+from api.services.cwa_weather import get_weather_at_time
 
 weather = get_weather_at_time(
     "新北市",
@@ -26,7 +26,7 @@ weather = get_weather_at_time(
 print(weather)
 
 下載json:
-from api.cwa_weather import get_weather
+from api.services.cwa_weather import get_weather
 
 weather = get_weather(
     "新北市",

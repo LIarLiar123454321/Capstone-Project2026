@@ -1,7 +1,7 @@
 
 import math
 from pprint import pprint
-from api.tdx_client import tdx_get
+from api.services.tdx_client import tdx_get
 
 
 # ==========================================

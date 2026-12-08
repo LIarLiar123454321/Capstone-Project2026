@@ -18,7 +18,7 @@ from pprint import pprint
 truststore.inject_into_ssl()
 
 # 專案根目錄
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parents[2]
 
 # 讀取專案根目錄的 .env
 load_dotenv(BASE_DIR / ".env")

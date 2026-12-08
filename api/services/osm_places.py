@@ -393,6 +393,9 @@ def search_nearby(
             "longitude": lon,
             "distance_m": round(distance, 1),
             "opening_hours": tags.get("opening_hours"),
+            # Keep source metadata separate from local query time.
+            "source_updated_at": element.get("timestamp"),
+            "osm_data_timestamp": data.get("osm3s", {}).get("timestamp_osm_base"),
             "phone": (
                 tags.get("contact:phone")
                 or tags.get("phone")
