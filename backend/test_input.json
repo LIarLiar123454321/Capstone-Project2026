@@ -1,0 +1,36 @@
+{
+    "tasks":[
+        {
+            "name": "去電影院看電影",
+            "category": "movie",
+            "location": "電影院",
+            "duration_minutes": 120,
+            "date": "2026-11-25",
+            "time_preference": "evening",
+            "priority": "normal",
+            "deadline": null
+        },
+        {
+            "name": "回家大掃除",
+            "category": "clean",
+            "location": "家",
+            "duration_minutes": 180,
+            "date": "2026-11-25",
+            "time_preference": "afternoon",
+            "priority": "high",
+            "deadline": null
+        },
+        {
+            "name": "睡覺",
+            "category": "sleep",
+            "location": null,
+            "duration_minutes": 480,
+            "date": "2026-11-25",
+            "time_preference": "evening",
+            "priority": "high",
+            "deadline": null
+        }
+    ],
+    "missing_information": [],
+    "clarification_needed":false
+}

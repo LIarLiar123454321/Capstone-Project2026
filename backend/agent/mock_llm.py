@@ -1,10 +1,7 @@
 def mock_llm_response(user_input: str) -> dict:
-    """
-    將使用者輸入到llm。
-    模擬 LLM 的輸出。
-    """
+    #將使用者輸入到llm，模擬 LLM 輸出。
 
-    #模擬資料，LLM會回傳JSON，但暫時直接轉成python字典
+    #模擬LLM回傳的JSON，但暫時直接轉成python字典
     fake_llm_response = {
         "tasks":[
             {
@@ -25,16 +22,6 @@ def mock_llm_response(user_input: str) -> dict:
                 "date": "2026-11-25",
                 "time_preference": "afternoon",
                 "priority": "normal",
-                "deadline": None
-            },
-            {
-                "name": "吃飯",
-                "category": "diet",
-                "location": None,
-                "duration_minutes": 30,
-                "date": "2026-11-25",
-                "time_preference": "evening",
-                "priority": "high",
                 "deadline": None
             }
         ],
